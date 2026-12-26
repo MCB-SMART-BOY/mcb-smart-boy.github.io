@@ -38,23 +38,10 @@ pub fn setup() -> Result<()> {
     validate_bindgen_dependency()?;
     run(Command::new("rustup")
         .current_dir(crate::find_workspace_root())
-        .args([
-            "component",
-            "add",
-            "rustfmt",
-            "clippy",
-            "--toolchain",
-            "nightly",
-        ]))?;
+        .args(["component", "add", "rustfmt", "clippy"]))?;
     run(Command::new("rustup")
         .current_dir(crate::find_workspace_root())
-        .args([
-            "target",
-            "add",
-            "wasm32-unknown-unknown",
-            "--toolchain",
-            "nightly",
-        ]))?;
+        .args(["target", "add", crate::WASM_TARGET]))?;
     for tool in &TOOLS {
         if !is_installed(tool)? {
             let mut install = crate::cargo_command(&[

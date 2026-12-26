@@ -14,7 +14,7 @@ MCB 的个人网站，记录 Rust、Linux、系统工具与形式化验证方面
 
 ## 在本地运行
 
-需要先安装 [Rustup](https://rustup.rs/)，并准备本机 Rust/C++ 编译依赖和可用网络。仓库会使用 `rust-toolchain.toml` 指定的 nightly 工具链。
+需要先安装 [Rustup](https://rustup.rs/)，并准备本机 Rust/C++ 编译依赖和可用网络。仓库会使用 `rust-toolchain.toml` 指定的 stable 工具链。
 
 首次运行，在仓库根目录执行：
 

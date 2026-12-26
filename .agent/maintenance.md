@@ -10,13 +10,13 @@
 
 ## 首次准备与日常开发
 
-系统须已有 `rustup`、Rust/C++ 编译依赖和可用网络。根 toolchain 文件选滚动 `nightly`、`minimal` profile、`rustfmt`／`clippy` 及 `wasm32-unknown-unknown` target。首次准备在知悉共享工具替换影响后执行：
+系统须已有 `rustup`、Rust/C++ 编译依赖和可用网络。根 toolchain 文件选滚动 `stable`、`minimal` profile、`rustfmt`／`clippy` 及 `wasm32-unknown-unknown` target。首次准备在知悉共享工具替换影响后执行：
 
 ```sh
 cargo xtask setup
 ```
 
-`setup` 补齐 nightly 组件与 target，核对 PATH 上的 `cargo-leptos` 0.3.11、`wasm-bindgen`（发行包 `wasm-bindgen-cli`）0.2.129 和 `wasm-opt`（发行包 `wasm-opt`）0.116.1；版本不符时以 Cargo `install --locked --force` 替换并复核。工具装在用户共享的 Rustup/Cargo 路径，**不是**项目私有 `run/`：会影响其他项目，因此不要把 `setup` 放进日常命令的隐式前置步骤。三个工具分别按各自发行包锁文件安装，网站 [`Cargo.lock`](../Cargo.lock) 只锁本站与 workspace 的依赖图，不锁共享安装工具或持续滚动的 nightly。`cargo-leptos` 安装启用 `no_downloads` feature；`wasm-opt` 用 `--no-default-features` 排除不需要的可选 LLVM/DWARF 调试支持，仍是执行真实 Binaryen 116 WASM 优化的工具，不能省略优化器冒充 release 构建。安装耗时、占用与网络、编译环境相关；同一源码 SHA 日后不保证相同编译器与产物，发布时记录实测版本。
+`setup` 为仓库选定的工具链补齐组件与 target，核对 PATH 上的 `cargo-leptos` 0.3.11、`wasm-bindgen`（发行包 `wasm-bindgen-cli`）0.2.129 和 `wasm-opt`（发行包 `wasm-opt`）0.116.1；版本不符时以 Cargo `install --locked --force` 替换并复核。工具装在用户共享的 Rustup/Cargo 路径，**不是**项目私有 `run/`：会影响其他项目，因此不要把 `setup` 放进日常命令的隐式前置步骤。三个工具分别按各自发行包锁文件安装，网站 [`Cargo.lock`](../Cargo.lock) 只锁本站与 workspace 的依赖图，不锁共享安装工具或持续滚动的 stable。`cargo-leptos` 安装启用 `no_downloads` feature；`wasm-opt` 用 `--no-default-features` 排除不需要的可选 LLVM/DWARF 调试支持，仍是执行真实 Binaryen 116 WASM 优化的工具，不能省略优化器冒充 release 构建。安装耗时、占用与网络、编译环境相关；同一源码 SHA 日后不保证相同编译器与产物，发布时记录实测版本。
 
 开发自动构建、提供本地服务并监听改动：
 
@@ -60,11 +60,11 @@ Cargo 二进制与 `hash.txt` 位于 `cargo metadata --locked --no-deps --format
 
 ## 发布与恢复边界
 
-workflow 的 `push` 仅匹配 `main`，每次推送都尝试部署该提交；`workflow_dispatch` 可填写**本网站仓库**已推送的完整、小写 40 位十六进制 `source_sha`，留空则使用该次 workflow 的提交 SHA，不可填旧个人主页仓库的 SHA。workflow 仅在 `github.repository == 'MCB-SMART-BOY/mcb-smart-boy.github.io'` 执行 build：解析 SHA、以不保存 checkout 凭据的方式检出并校验实际 HEAD，准备 nightly 组件／target、执行 `cargo xtask setup` 和 `cargo xtask check`，然后上传同一 run 的 `run/pages` 并由 deploy job 发布。只有源码仓库现有 GitHub Actions Pages 设置、Pages 环境门禁和检查成功，发布链才可完成；推送未经本地验收的提交仍可能上线。不要以“CI 执行 check”替代本地独立质量门或线上验收。
+workflow 的 `push` 仅匹配 `main`，每次推送都尝试部署该提交；`workflow_dispatch` 可填写**本网站仓库**已推送的完整、小写 40 位十六进制 `source_sha`，留空则使用该次 workflow 的提交 SHA，不可填旧个人主页仓库的 SHA。workflow 仅在 `github.repository == 'MCB-SMART-BOY/mcb-smart-boy.github.io'` 执行 build：解析 SHA、以不保存 checkout 凭据的方式检出并校验实际 HEAD，准备 stable 组件／target、执行 `cargo xtask setup` 和 `cargo xtask check`，然后上传同一 run 的 `run/pages` 并由 deploy job 发布。只有源码仓库现有 GitHub Actions Pages 设置、Pages 环境门禁和检查成功，发布链才可完成；推送未经本地验收的提交仍可能上线。不要以“CI 执行 check”替代本地独立质量门或线上验收。
 
 工作流默认只授予 `contents: read`，仅 deploy job 获得 `pages: write` 和 `id-token: write`；各发布 Action 固定完整提交，`upload-pages-artifact` 使用固定 v4.0.0 提交，其内部 upload-artifact 也固定 v4.6.2 提交。checkout `persist-credentials: false`，未配置 PAT；发布使用 workflow 的 `GITHUB_TOKEN` 和 Pages 环境策略。并发组为 `github-pages`，`cancel-in-progress: false`：进行中的部署不因新推送取消；等待中的运行可能被更新推送替换，不能把每个 push 都误记为单独成功发布。
 
-`run/provenance/source-sha.txt` 存实际检出 SHA，`tool-versions.txt` 存 `rustc -vV`、Cargo、cargo-leptos、wasm-bindgen、wasm-opt 实际版本；独立 `source-and-tool-provenance` artifact 保留期配置为 30 天，不混入网站。Pages artifact 从同 run 的 `run/pages` 上传；目前 `upload-pages-artifact` 上传时排除点文件，因此本地导出清单 `.mcb-static-export` 不进最终 Pages artifact，不能据此断言上线丢失了页面资源。provenance 能表明来源与工具版本，不等于字节可复现证明；滚动 nightly 使只凭 SHA 无法重建同样字节。
+`run/provenance/source-sha.txt` 存实际检出 SHA，`tool-versions.txt` 存 `rustc -vV`、Cargo、cargo-leptos、wasm-bindgen、wasm-opt 实际版本；独立 `source-and-tool-provenance` artifact 保留期配置为 30 天，不混入网站。Pages artifact 从同 run 的 `run/pages` 上传；目前 `upload-pages-artifact` 上传时排除点文件，因此本地导出清单 `.mcb-static-export` 不进最终 Pages artifact，不能据此断言上线丢失了页面资源。provenance 能表明来源与工具版本，不等于字节可复现证明；stable 会随版本更新，只凭 SHA 无法重建同样字节。
 
 授权发布后要在 Pages 平台实际核对 HTTPS、深链刷新、无尾斜线请求、真实 HTTP 404、WASM MIME、资源完整性，记录**来源仓库、源码 SHA、workflow run**；本地纯静态服务或 SSR 成功均不能代替线上验证。发布失败停止后续发布并保留诊断，不虚构回滚基线。恢复前确认旧 run 经验证的 artifact 是否仍可取得；过期则按记录的**原来源仓库与 SHA**重建、验收后再另行授权发布。迁移前个人主页仓库的 SHA 不能传给当前同仓工作流；当前没有跨仓兼容回滚路径，既有线上回滚未演练，不能承诺立即恢复。涉及旧 workflow 重跑或远端设置变更须先确认仓库、输入、权限和实际影响。
 
@@ -78,7 +78,7 @@ workflow 的 `push` 仅匹配 `main`，每次推送都尝试部署该提交；`w
 
 旧网站源码基线为个人主页仓库 `MCB-SMART-BOY/MCB-SMART-BOY@867921977902e6cf4856bf17112c9fad72e186a5`；目标网站仓库当时发布配置基线为 `f8b608fa10c1f2d6e81d122215311def8626f234`。两个仓库各自保留 Git 历史，不强推或改写；旧仓库仍含网站源码，迁移并非隐私清理。本地整理当时不等于已提交、推送或上线，也不迁移构建缓存、导出产物、凭据和旧发布记录。
 
-当时对 147 个网站源码、资源及构建文件核对过字节一致性与复制权限，随后以旧项目私有工具链完成 release 静态导出及浏览器 smoke；不是现行 `cargo xtask setup` 安装入口，更非本轮或现有 nightly 的验收。后来用户否决一轮界面重排、要求恢复旧仓库网站源码，仅保留工具链／包管理修改。恢复时核对 141 个源码、资源、内容及补丁文件，其中 139 个与上述旧源码 SHA 的 Git blob 相同；当时仅 `src/main.rs` 的构建提示和 `src/export.rs` 对 `Infallible` 的 nightly 兼容处理不同。后来单独修复 `vendor/leptos_router/src/flat_router.rs` 四处 release warning，未因此恢复被否决的界面重排；那一轮界面证据不能代表恢复后的页面。此后页面又继续变化，不能据 139/141 推断当前文件仍一致。
+当时对 147 个网站源码、资源及构建文件核对过字节一致性与复制权限，随后以旧项目私有工具链完成 release 静态导出及浏览器 smoke；不是现行 `cargo xtask setup` 安装入口，也不是对当前工具链的验收。后来用户否决一轮界面重排、要求恢复旧仓库网站源码，仅保留工具链／包管理修改。恢复时核对 141 个源码、资源、内容及补丁文件，其中 139 个与上述旧源码 SHA 的 Git blob 相同；当时仅 `src/main.rs` 的构建提示和 `src/export.rs` 对 `Infallible` 的 nightly 兼容处理不同。后来单独修复 `vendor/leptos_router/src/flat_router.rs` 四处 release warning，未因此恢复被否决的界面重排；那一轮界面证据不能代表恢复后的页面。此后页面又继续变化，不能据 139/141 推断当前文件仍一致。
 
 ### 2026-10-11 · 恢复后的本地验证记录
 

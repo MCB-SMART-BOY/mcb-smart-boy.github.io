@@ -63,8 +63,8 @@ jobs:
           mkdir -p run/provenance
           printf '%s\n' "$actual_sha" > run/provenance/source-sha.txt
           printf 'Source commit: %s\n' "$actual_sha" >> "$GITHUB_STEP_SUMMARY"
-      - name: Prepare rolling nightly for this checkout
-        run: rustup toolchain install nightly --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+      - name: Prepare stable Rust for this checkout
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
       - name: Cache Rust registries and site build tools
         uses: actions/cache@v4
         with:
